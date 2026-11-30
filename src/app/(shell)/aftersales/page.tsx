@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { get, patch, when, rupees } from '@/lib/api';
+import { get, patch, post, when, rupees } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { PageHead, Tabs, Status, Alert, Modal, Field, useLoad, Loading } from '@/components/ui';
@@ -9,6 +9,8 @@ export default function AfterSales() {
   const { can } = useAuth(); const toast = useToast(); const [tab, setTab] = useState<'ret' | 'war'>('ret');
   type Dlg = { kind: 'ret' | 'war'; x: any; status: string; refund?: boolean };
   const STAGES: [string, string][] = [['product_received', 'Product received'], ['eligible', 'Eligible for warranty'], ['rejected', 'Not eligible'], ['issue_found', 'Issue found'], ['repair_in_progress', 'Repair in progress'], ['repair_completed', 'Repair completed'], ['shipped_back', 'Shipped back'], ['closed', 'Delivered / closed']];
+  const [nc, setNc] = useState(false); const [ncS, setNcS] = useState(''); const [ncI, setNcI] = useState('');
+  const addClaim = async () => { setNc(false); await act(() => post('/warranty-claims', { serial: ncS.trim(), issue: ncI.trim() }), w.reload); setNcS(''); setNcI(''); };
   const [issueF, setIssueF] = useState(''); const [courier, setCourier] = useState(''); const [trk, setTrk] = useState('');
   const [dlg, setDlg] = useState<Dlg | null>(null); const [note, setNote] = useState(''); const [amt, setAmt] = useState(''); const [restock, setRestock] = useState(true);
   const open = (d: Dlg) => { setNote(''); setIssueF(d.x.issue_found ?? ''); setCourier(d.x.courier ?? ''); setTrk(d.x.tracking_no ?? ''); setAmt(String(d.x.grand_total ?? '')); setRestock(true); setDlg(d); };
@@ -28,11 +30,12 @@ export default function AfterSales() {
       {can('orders.write') && <div className="row">{(['approved', 'picked_up', 'rejected'] as const).filter((s) => s !== x.status).map((s) => <button key={s} className="btn sm" onClick={() => open({ kind: 'ret', x, status: s })}>{s.replace('_', ' ')}</button>)}
         {x.status !== 'refunded' && <button className="btn sm pri" onClick={() => open({ kind: 'ret', x, status: 'refunded', refund: true })}>Mark refunded</button>}</div>}
     </div>)) :
-    (!w.data ? <Loading error={w.error} /> : !w.data.length ? <Alert kind="info">No warranty claims yet.</Alert> : w.data.map((x: any) => <div className="card" key={x.id}>
+    (<>{can('orders.write') && <div className="row" style={{ marginBottom: 10 }}><button className="btn pri" onClick={() => setNc(true)}>+ New warranty claim</button></div>}{!w.data ? <Loading error={w.error} /> : !w.data.length ? <Alert kind="info">No warranty claims yet.</Alert> : w.data.map((x: any) => <div className="card" key={x.id}>
       <div className="row sp"><b>{x.claim_no} · serial {x.serial_number || '—'}</b><Status s={x.status} /></div>
       <div className="hint">{x.contact_name} · {x.contact_phone} · {x.contact_email} · {when(x.created_at)}</div><p>{x.issue}</p>{x.issue_found && <div className="hint"><b>Issue found:</b> {x.issue_found}</div>}{x.tracking_no && <div className="hint">Return shipment: {x.courier} {x.tracking_no}</div>}{x.admin_note && <div className="hint">Note: {x.admin_note}</div>}
       {can('orders.write') && <div className="row">{STAGES.filter(([s]) => s !== x.status).map(([s, l]) => <button key={s} className="btn sm" onClick={() => open({ kind: 'war', x, status: s })}>{l}</button>)}</div>}
-    </div>))}
+    </div>)}</>)}
+    {nc && <Modal title="New warranty claim" onClose={() => setNc(false)} footer={<><button className="btn" onClick={() => setNc(false)}>Cancel</button><button className="btn pri" disabled={ncS.trim().length < 3 || ncI.trim().length < 3} onClick={addClaim}>Create</button></>}><Field label="Laptop serial number" hint="Customer details are filled from the sale."><input value={ncS} onChange={(e) => setNcS(e.target.value)} autoFocus /></Field><Field label="Problem reported"><textarea rows={3} value={ncI} onChange={(e) => setNcI(e.target.value)} maxLength={1000} /></Field></Modal>}
     {dlg && <Modal title={dlg.refund ? 'Mark refunded' : 'Set status: ' + dlg.status.replace('_', ' ')} onClose={() => setDlg(null)} footer={<><button className="btn" onClick={() => setDlg(null)}>Cancel</button><button className="btn pri" onClick={save}>Save</button></>}>
       {dlg.refund && <Field label="Refund amount (₹)"><input type="number" min="0" value={amt} onChange={(e) => setAmt(e.target.value)} autoFocus /></Field>}
       {dlg.refund && <Field label="Item condition" hint="Passed QC puts it back in sellable stock."><select value={restock ? '1' : '0'} onChange={(e) => setRestock(e.target.value === '1')}><option value="1">Passed QC: back in stock</option><option value="0">Failed: mark defective</option></select></Field>}
