@@ -24,7 +24,7 @@ export default function AfterSales() {
     if (kind === 'war' && status === 'issue_found') { if (issueF.trim().length < 3) { toast.err(new Error('Write the issue found')); return; } body.issueFound = issueF.trim(); }
     if (kind === 'war' && x.kind === 'replacement') { if (status === 'shipped_back' && rSerial.trim().length < 3) { toast.err(new Error('Enter the replacement laptop serial number before dispatching')); return; } if (same) body.sameModel = same === 'yes'; body.replModel = rModel.trim(); body.replSerial = rSerial.trim(); }
     if (kind === 'war' && chg.trim() !== '' && Number(chg) >= 0) body.repairCharges = Number(chg);
-    if (kind === 'war' && status === 'shipped_back') { body.courier = courier.trim(); body.trackingNo = trk.trim(); } setDlg(null);
+    if (kind === 'war' && status === 'shipped_back') { if (trk.trim().length < 4) { toast.err(new Error('Tracking number is required to mark as shipped')); return; } body.courier = courier.trim(); body.trackingNo = trk.trim(); } setDlg(null);
     await act(() => patch((kind === 'ret' ? '/returns/' : '/warranty-claims/') + x.id, body), kind === 'ret' ? r.reload : w.reload); };
   const r = useLoad(() => get('/returns'), []); const w = useLoad(() => get('/warranty-claims'), []);
   const act = async (fn: () => Promise<any>, reload: () => void) => { try { await fn(); toast.ok('Saved'); reload(); } catch (e: any) { toast.err(e); } };
