@@ -7,7 +7,7 @@ import { Field, PageHead, useLoad, useDebounced } from '@/components/ui';
 
 type Item = { slug: string; title: string; price: number; qty: number; warrantyMonths: number };
 const STATES = ['Delhi', 'Haryana', 'Uttar Pradesh', 'Punjab', 'Rajasthan', 'Uttarakhand', 'Himachal Pradesh', 'Chandigarh', 'Jammu and Kashmir', 'Gujarat', 'Maharashtra', 'Madhya Pradesh', 'Bihar', 'West Bengal', 'Odisha', 'Jharkhand', 'Chhattisgarh', 'Karnataka', 'Telangana', 'Andhra Pradesh', 'Tamil Nadu', 'Kerala', 'Goa', 'Assam', 'Other'];
-const BLANK = { name: '', phone: '', email: '', addr: '', city: '', state: 'Delhi', pin: '', gstin: '', delivery: 'standard', payment: 'cod', coupon: '', discount: '', note: '', paidNow: false, skipAdvance: true, notify: true };
+const BLANK = { name: '', company: '', phone: '', email: '', addr: '', city: '', state: 'Delhi', pin: '', gstin: '', delivery: 'standard', payment: 'cod', coupon: '', discount: '', note: '', paidNow: false, skipAdvance: true, notify: true };
 
 export default function NewOrder() {
   const toast = useToast(); const [f, setF] = useState({ ...BLANK }); const [items, setItems] = useState<Item[]>([]);
@@ -24,7 +24,7 @@ export default function NewOrder() {
     e.preventDefault(); if (!items.length) { toast.err(new Error('Add at least one product.')); return; }
     setBusy(true);
     try {
-      const r = await post('/orders/manual', { name: f.name, email: f.email, phone: f.phone, addr: f.addr, city: f.city, state: f.state, pin: f.pin, gstin: f.gstin || undefined, delivery: f.delivery, payment: f.payment,
+      const r = await post('/orders/manual', { name: f.name, company: f.company || undefined, email: f.email, phone: f.phone, addr: f.addr, city: f.city, state: f.state, pin: f.pin, gstin: f.gstin || undefined, delivery: f.delivery, payment: f.payment,
         items: items.map((i) => ({ slug: i.slug, qty: i.qty, warrantyMonths: i.warrantyMonths })), coupon: f.coupon.trim() || null, discount: off || undefined, note: f.note || undefined, paidNow: online ? f.paidNow : false, skipAdvance: f.payment === 'cod' ? f.skipAdvance : undefined, notify: f.notify });
       setDone(r); toast.ok('Order ' + r.number + ' created');
     } catch (err) { toast.err(err); } finally { setBusy(false); }
@@ -42,7 +42,7 @@ export default function NewOrder() {
     <form onSubmit={submit} style={{ display: 'grid', gap: 16, maxWidth: 860 }}>
       <div className="card" style={{ padding: 18 }}><h3 style={{ margin: '0 0 12px' }}>Customer</h3>
         <div className="grid g2"><Field label="Full name *"><input required minLength={2} value={f.name} onChange={set('name')} /></Field><Field label="Mobile / WhatsApp *"><input required type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} placeholder="10-digit number" /></Field>
-          <Field label="Email *" hint="Order confirmation and payment link go here."><input required type="email" value={f.email} onChange={set('email')} /></Field><Field label="GSTIN (optional)"><input maxLength={15} value={f.gstin} onChange={set('gstin')} /></Field></div>
+          <Field label="Email *" hint="Order confirmation and payment link go here."><input required type="email" value={f.email} onChange={set('email')} /></Field><Field label="GSTIN (optional)"><input maxLength={15} value={f.gstin} onChange={set('gstin')} /></Field><Field label="Company name (optional)" hint="Shown on the invoice as Bill To, with the customer name as Attn."><input maxLength={160} value={f.company} onChange={set('company')} /></Field></div>
         <Field label="Delivery address *"><input required minLength={6} value={f.addr} onChange={set('addr')} placeholder="House / street / area" /></Field>
         <div className="grid g2"><Field label="City *"><input required value={f.city} onChange={set('city')} /></Field><Field label="State *"><select value={f.state} onChange={set('state')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field><Field label="Pincode *"><input required inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" value={f.pin} onChange={set('pin')} /></Field></div></div>
 

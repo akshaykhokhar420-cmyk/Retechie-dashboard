@@ -42,7 +42,7 @@ export default function OrderDetail() {
           {w && <div className="row" style={{ margin: '6px 0' }}>{['approved', 'picked_up', 'refunded', 'rejected'].filter((s) => s !== r.status).map((s) => <button key={s} className="btn sm" onClick={() => run(() => patch('/returns/' + r.id, { status: s }), 'Return updated')}>{s.replace('_', ' ')}</button>)}</div>}</div>)}</div>}
       </div>
       <div>
-        <div className="card"><h2>Customer</h2>{o.contact.name}<br />{o.contact.email}<br />{(() => {
+        <div className="card"><h2>Customer</h2>{o.contact.company ? <><b>{o.contact.company}</b><br /></> : null}{o.contact.name}<br />{o.contact.email}<br />{(() => {
           const ph = String(o.contact.phone || '').replace(/\D/g, ''); if (!ph) return null;
           const wa = (ph.length === 10 ? '91' + ph : ph.replace(/^0+/, ''));
           const first = String(o.contact.name || '').trim().split(/\s+/)[0] || 'there';
