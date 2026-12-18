@@ -7,7 +7,7 @@ import { Field, PageHead, useLoad, useDebounced } from '@/components/ui';
 
 type Item = { slug: string; title: string; price: number; qty: number; warrantyMonths: number };
 const STATES = ['Delhi', 'Haryana', 'Uttar Pradesh', 'Punjab', 'Rajasthan', 'Uttarakhand', 'Himachal Pradesh', 'Chandigarh', 'Jammu and Kashmir', 'Gujarat', 'Maharashtra', 'Madhya Pradesh', 'Bihar', 'West Bengal', 'Odisha', 'Jharkhand', 'Chhattisgarh', 'Karnataka', 'Telangana', 'Andhra Pradesh', 'Tamil Nadu', 'Kerala', 'Goa', 'Assam', 'Other'];
-const BLANK = { name: '', company: '', phone: '', email: '', addr: '', city: '', state: 'Delhi', pin: '', gstin: '', delivery: 'standard', payment: 'cod', coupon: '', discount: '', note: '', paidNow: false, skipAdvance: true, notify: true };
+const BLANK = { sameBill: true, bName: '', bAddr: '', bCity: '', bState: 'Delhi', bPin: '', name: '', company: '', phone: '', email: '', addr: '', city: '', state: 'Delhi', pin: '', gstin: '', delivery: 'standard', payment: 'cod', coupon: '', discount: '', note: '', paidNow: false, skipAdvance: true, notify: true };
 
 export default function NewOrder() {
   const toast = useToast(); const [f, setF] = useState({ ...BLANK }); const [items, setItems] = useState<Item[]>([]);
@@ -24,7 +24,7 @@ export default function NewOrder() {
     e.preventDefault(); if (!items.length) { toast.err(new Error('Add at least one product.')); return; }
     setBusy(true);
     try {
-      const r = await post('/orders/manual', { name: f.name, company: f.company || undefined, email: f.email, phone: f.phone, addr: f.addr, city: f.city, state: f.state, pin: f.pin, gstin: f.gstin || undefined, delivery: f.delivery, payment: f.payment,
+      const r = await post('/orders/manual', { name: f.name, company: f.company || undefined, email: f.email, phone: f.phone, addr: f.addr, city: f.city, state: f.state, pin: f.pin, gstin: f.gstin || undefined, bill: f.sameBill ? undefined : { name: f.bName || undefined, addr: f.bAddr, city: f.bCity, state: f.bState, pin: f.bPin }, delivery: f.delivery, payment: f.payment,
         items: items.map((i) => ({ slug: i.slug, qty: i.qty, warrantyMonths: i.warrantyMonths })), coupon: f.coupon.trim() || null, discount: off || undefined, note: f.note || undefined, paidNow: online ? f.paidNow : false, skipAdvance: f.payment === 'cod' ? f.skipAdvance : undefined, notify: f.notify });
       setDone(r); toast.ok('Order ' + r.number + ' created');
     } catch (err) { toast.err(err); } finally { setBusy(false); }
@@ -44,7 +44,11 @@ export default function NewOrder() {
         <div className="grid g2"><Field label="Full name *"><input required minLength={2} value={f.name} onChange={set('name')} /></Field><Field label="Mobile / WhatsApp *"><input required type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} placeholder="10-digit number" /></Field>
           <Field label="Email *" hint="Order confirmation and payment link go here."><input required type="email" value={f.email} onChange={set('email')} /></Field><Field label="GSTIN (optional)"><input maxLength={15} value={f.gstin} onChange={set('gstin')} /></Field><Field label="Company name (optional)" hint="Shown on the invoice as Bill To, with the customer name as Attn."><input maxLength={160} value={f.company} onChange={set('company')} /></Field></div>
         <Field label="Delivery address *"><input required minLength={6} value={f.addr} onChange={set('addr')} placeholder="House / street / area" /></Field>
-        <div className="grid g2"><Field label="City *"><input required value={f.city} onChange={set('city')} /></Field><Field label="State *"><select value={f.state} onChange={set('state')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field><Field label="Pincode *"><input required inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" value={f.pin} onChange={set('pin')} /></Field></div></div>
+        <div className="grid g2"><Field label="City *"><input required value={f.city} onChange={set('city')} /></Field><Field label="State *"><select value={f.state} onChange={set('state')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field><Field label="Pincode *"><input required inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" value={f.pin} onChange={set('pin')} /></Field></div>
+        <label className="row" style={{ gap: 8, margin: '14px 0 6px' }}><input type="checkbox" checked={f.sameBill} onChange={(e) => setF({ ...f, sameBill: e.target.checked })} /> Billing address is the same as delivery</label>
+        {!f.sameBill && <><Field label="Billing name (optional)" hint="Leave empty to use the customer name."><input value={f.bName} onChange={set('bName')} /></Field>
+          <Field label="Billing address *"><input required minLength={6} value={f.bAddr} onChange={set('bAddr')} placeholder="House / street / area" /></Field>
+          <div className="grid g2"><Field label="City *"><input required value={f.bCity} onChange={set('bCity')} /></Field><Field label="State *"><select value={f.bState} onChange={set('bState')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field><Field label="Pincode *"><input required inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" value={f.bPin} onChange={set('bPin')} /></Field></div></>}</div>
 
       <div className="card" style={{ padding: 18 }}><h3 style={{ margin: '0 0 12px' }}>Products</h3>
         <Field label="Search a product to add"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type at least 2 letters, e.g. EliteBook" /></Field>
